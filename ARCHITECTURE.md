@@ -4,7 +4,7 @@
 The application detects Medicare fraud by identifying providers billing from both US and foreign countries with overlapping date windows. It consists of four layers: data, query, application, and synthetic data generation.
 
 ## Data Layer
-- SQLite database (`data/claims.db`) containing a single table `cms_claims` that mirrors the CMS Medicare Physician & Other Practitioners by Provider and Service PUF.
+- SQLite database (`data/claims.db`) containing a single table `cms_claims` of synthetic claims. It borrows column names from the CMS Medicare Physician & Other Practitioners by Provider and Service PUF and adds claim ID and date columns that the PUF does not have.
 - The table is loaded from a CSV file (`data/claims.csv`) using the schema defined in `queries/01_schema.sql`.
 - Indexes on `rndrng_npi`, `rndrng_prvdr_cntry`, and (`clm_from_dt`, `clm_thru_dt`) for query performance.
 

@@ -62,14 +62,14 @@ total_at_risk   = risk_df["total_suspicious_payment"].sum()
 st.title("🏥 CMS Medicare Cross-Country Fraud Detector")
 st.caption(
     "Identifies providers (NPIs) billing from a US address and a foreign country "
-    "simultaneously  a documented CMS OIG phantom billing scheme. "
-    "Data structure: Medicare Physician & Other Practitioners by Provider and Service."
+    "simultaneously, an illustrative pattern on synthetic data. "
+    "Column names borrowed from the CMS Physician & Other Practitioners file."
 )
 
 c1, c2, c3, c4 = st.columns(4)
 c1.metric("Total Providers",   f"{total_providers:,}")
 c2.metric("Flagged NPIs",      f"{flagged:,}",  delta=f"{flagged/total_providers*100:.1f}% of all")
-c3.metric("HIGH Risk",         str(high_risk),  delta_color="inverse", delta="Needs OIG referral")
+c3.metric("HIGH Risk",         str(high_risk),  delta_color="inverse", delta="Review first")
 c4.metric("Medicare $ at Risk", f"${total_at_risk:,.0f}")
 
 st.divider()

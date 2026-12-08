@@ -4,7 +4,7 @@
 -- Query 2: Detect providers billing from 2+ countries
 --          with overlapping claim date windows
 --
--- Fraud pattern (documented CMS OIG scheme):
+-- Illustrative pattern (synthetic data):
 --   The same NPI appears billing from a US address AND a foreign
 --   country address during the same date window  physically
 --   impossible, indicating phantom/fabricated foreign billing.

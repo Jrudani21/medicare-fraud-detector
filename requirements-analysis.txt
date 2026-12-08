@@ -1,0 +1,4 @@
+-r requirements.txt
+duckdb>=1.0
+scikit-learn>=1.4
+xgboost>=2.0
