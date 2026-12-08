@@ -1,17 +1,13 @@
 """
-Generates a synthetic Medicare Part B claims dataset modelled exactly on the
+Generates a synthetic Medicare Part B claims dataset using some column names from the
 CMS Medicare Physician & Other Practitioners by Provider and Service PUF.
 
-Column names, NPI format, HCPCS codes, provider types, payment amounts, and
-state/country codes all match real CMS data so this code runs unchanged on
-the actual dataset downloaded from:
-  https://data.cms.gov/provider-summary-by-type-of-service/
-  medicare-physician-other-practitioners/
-  medicare-physician-other-practitioners-by-provider-and-service
+The PUF is an annual summary with no claim ID or claim dates; this generator
+adds them, so the claim-level queries do not run on the real file.
 
 Fraud pattern modelled: cross-country phantom billing.
 A provider NPI appears in 2+ countries with overlapping claim date windows 
-physically impossible and a documented CMS OIG fraud scheme.
+physically implausible. This is an illustrative pattern, not a documented scheme.
 """
 
 import csv, random
@@ -61,7 +57,7 @@ US_STATES = [
     "ME","RI","MT","DE","SD","ND","AK","VT","WY",
 ]
 
-# Foreign countries used in documented CMS fraud cases (CMS OIG reports)
+# Arbitrary example countries for the synthetic data; they imply nothing about real fraud
 FOREIGN_COUNTRIES = ["IN","PH","NG","MX","GH","PK","RO","UA"]
 FOREIGN_COUNTRY_NAMES = {
     "IN":"India","PH":"Philippines","NG":"Nigeria",

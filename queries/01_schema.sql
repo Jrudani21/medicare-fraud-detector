@@ -3,18 +3,9 @@
 -- ============================================================
 -- CMS Medicare Part B Claims  Cross-Country Fraud Detection
 --
--- Schema mirrors the CMS Medicare Physician & Other Practitioners
--- by Provider and Service PUF available at:
---   https://data.cms.gov/provider-summary-by-type-of-service/
---   medicare-physician-other-practitioners/
---   medicare-physician-other-practitioners-by-provider-and-service
---
--- To load the real CMS dataset:
---   1. Download the CSV from the link above
---   2. Run:  sqlite3 data/claims.db
---            .mode csv
---            .import data/Medicare_Physician_Other_Practitioners_by_Provider_2022.csv cms_claims
---   3. Adjust column aliases in queries if needed (CMS uses same names)
+-- Synthetic claim-level table. Some column names come from the CMS
+-- Medicare Physician & Other Practitioners by Provider and Service PUF,
+-- but that file has no claim ID or claim dates, so it does not load here.
 -- ============================================================
 
 CREATE TABLE IF NOT EXISTS cms_claims (

@@ -3,6 +3,8 @@
 > **Can SQL alone identify providers billing Medicare from two countries at the same time?**  
 > Overlap detection, risk scoring, and charge benchmarking across 9,936 synthetic CMS claims surfaced in a live Streamlit dashboard.
 
+The dashboard is a **synthetic demo**. On real public CMS data, no method here detects fraud reliably: see [Real data results](#real-data-results).
+
 ---
 
 ## 📋 Table of Contents
@@ -10,6 +12,7 @@
 - [Data](#data)
 - [Methods](#methods)
 - [Key Results](#key-results)
+- [Real data results](#real-data-results)
 - [Business Insights](#business-insights)
 - [How to Reproduce](#how-to-reproduce)
 - [What I'd Do Next](#what-id-do-next)
@@ -18,7 +21,7 @@
 
 ## Problem
 
-Medicare fraud costs the US government an estimated **$60 billion per year**. One documented scheme   investigated by the CMS Office of Inspector General (OIG)   involves providers submitting claims from a US address and a foreign country during **overlapping date windows**. A provider cannot physically be in two countries at the same time, making this a strong indicator of phantom billing.
+This demo models an **illustrative pattern**: one provider billing from a US address and a foreign country during **overlapping date windows**. [Medicare generally does not pay for care outside the US](https://www.medicare.gov/publications/11037-medicare-coverage-outside-the-united-states.pdf), but I found no official report describing this exact scheme.
 
 This project detects that pattern end-to-end:
 
@@ -37,7 +40,7 @@ This project detects that pattern end-to-end:
 | **Included dataset** | Synthetic   9,936 claims · 2,000 NPIs (`data/claims.csv`) |
 | **Generator** | `data/generate.py`   real HCPCS codes, NPI format, CMS-benchmarked payment amounts |
 | **Storage** | SQLite (`data/claims.db`) |
-| **Drop-in compatible** | Schema mirrors exact CMS PUF column names   swap the real CSV and all queries run unchanged |
+| **Synthetic only** | The public CMS file has no claim ID or claim dates, so these claim-level queries cannot run on it. The synthetic table adds `clm_id`, `clm_from_dt` and `clm_thru_dt` |
 
 ### Schema (`queries/01_schema.sql`)
 
@@ -152,11 +155,11 @@ Foreign claims billed at **≥ 2× the US specialty average** for the same HCPCS
 
 | Finding | Implication |
 |---|---|
-| Date overlap is physically impossible | A single self-join produces high-precision fraud signals with no false positives by definition |
+| Date overlap is physically impossible | On claim-level data a self-join gives a strong lead; shared or mistaken identifiers can still cause false positives |
 | Charge ratio amplifies signal | Foreign claims inflated > 5× alongside date overlap is a near-certain phantom billing indicator |
 | Country-level aggregation enables triage | Investigators can prioritise by country, not NPI-by-NPI |
 | Risk score enables ranked investigation | Sort HIGH → MEDIUM → LOW; allocate OIG resources accordingly |
-| Schema mirrors real CMS PUF | Replace the synthetic CSV   zero query or dashboard changes needed |
+| Public CMS files are annual summaries | Real-data screening needs peer comparison, not date overlap |
 
 ---
 
@@ -195,10 +198,76 @@ python tests/check.py
 streamlit run app.py
 ```
 
-### 5. Use real CMS data (optional)
-1. Download the PUF CSV from [data.cms.gov](https://data.cms.gov/provider-summary-by-type-of-service/medicare-physician-other-practitioners/medicare-physician-other-practitioners-by-provider-and-service)
-2. Replace `data/claims.csv` with the real file
-3. Re-run the SQLite import   all 5 queries and the dashboard work unchanged
+### 5. Real CMS data
+The dashboard and `queries/` run on synthetic data only: the [public CMS file](https://data.cms.gov/provider-summary-by-type-of-service/medicare-physician-other-practitioners/medicare-physician-other-practitioners-by-provider-and-service) has no claim ID or dates ([data dictionary](https://data.cms.gov/sites/default/files/2025-03/bbb1e50e-5ba8-42ed-b072-18368b6f37f9/MUP_PHY_RY25_20250312_DD_PRV_SVC_508.pdf)). Real data is handled by the separate scripts described under [Real data results](#real-data-results).
+
+---
+
+## Real data results
+
+**Question:** can public annual CMS data find providers who are later excluded for fraud?
+**Answer:** only weakly. Not well enough to act on.
+
+**Data:** CMS Physician & Other Practitioners (by Provider and Service), CMS Part D Prescribers (by Provider), and the
+[OIG exclusion list](https://oig.hhs.gov/exclusions/) (LEIE), downloaded in December 2026.
+
+**Fraud label:** excluded after the billing year under
+[authority](https://oig.hhs.gov/exclusions/authorities.asp) 1128(a)(1), (a)(3), (b)(1), (b)(6) or (b)(7), matched by NPI.
+Other possible matches are removed rather than counted as clean.
+
+### 2021 billing only (1,120,035 providers, 260 fraud labels)
+
+Models learn from 2020 on one half of providers and score 2021 for the other half.
+
+| Ranked by | Found in top 100 | Top 500 | Top 1,000 | Average precision |
+|---|---|---|---|---|
+| Total Medicare spend | 3 | 4 | 4 | 0.00104 |
+| Peer z-score, services per patient | 1 | 1 | 2 | 0.00075 |
+| Peer z-score, charge markup | 0 | 0 | 0 | 0.00021 |
+| Peer z-scores combined | 0 | 1 | 2 | 0.00048 |
+| Logistic regression | 1 | 2 | 5 | 0.00116 |
+| XGBoost | 0 | 1 | 2 | 0.00080 |
+| Random order | | | | 0.00023 |
+
+Neither model measurably beat ranking by spend, even though their training labels included later exclusions, which if anything favours them.
+
+### 2022 with Part D added (1,707,674 providers, 310 fraud labels)
+
+Six setups were compared on 2019 and 2020; the best one was then tested on 2022.
+Training uses only exclusions dated by 2022.
+
+| Ranked by | Found in top 100 | Top 500 | Top 1,000 | Average precision |
+|---|---|---|---|---|
+| Billing spend | 0 | 0 | 1 | 0.00027 |
+| Billing plus drug spend | 0 | 0 | 0 | 0.00027 |
+| XGBoost with Part D features | 1 | 1 | 1 | 0.00102 |
+| Random order | | | | 0.00018 |
+
+The model scores above spend, but the gain rests on very few cases and its 95% bootstrap range starts at about zero.
+
+### Limits
+
+- Exclusion is a narrow label. Providers never excluded are not proven clean.
+- Most exclusion records have no NPI (8,844 distinct valid NPIs in 84,224 rows).
+- One current exclusion file is used, so reinstated providers are missing.
+- CMS removes small patient counts, and the files cover Original Medicare and Part D summaries, not claims.
+- The bootstrap resamples fraud cases only, so its range is probably too narrow.
+- 2022 was evaluated twice (the second time to remove future labels from training). Further work needs a new year.
+- A score is a lead for human review, never evidence of fraud. No real provider is named here.
+
+### Reproduce
+
+Put the CMS and LEIE files under `data/real/` (git-ignored), then:
+
+```bash
+pip install -r requirements-analysis.txt
+python scripts/screen.py load <by_provider_and_service.csv> <year> data/real/cms/svc_<year>.parquet
+python scripts/partd.py load <partd_by_provider.csv> <year>
+python scripts/screen.py eval data/real/cms/svc_2021.parquet data/real/leie/UPDATED.csv
+python scripts/train.py data/real/cms/svc_2020.parquet data/real/cms/svc_2021.parquet data/real/leie/UPDATED.csv
+python scripts/partd.py dev
+python scripts/partd.py final xgb01-bd
+```
 
 ---
 
@@ -231,12 +300,12 @@ Corrections made when this was re-run:
 - **Predictive analytics at CMS.** The Fraud Prevention System's savings were disputed: CMS reported a 5:1 return, while OIG's adjusted figure was $1.34 per dollar ([OIG, 2017](https://www.oversight.gov/sites/default/files/oig-reports/11500509.pdf)). Whatever the model, track outcomes.
 
 ## What I'd Do Next
-- Add **temporal date parsing** to the synthetic generator to enable multi-year rolling-window overlap detection on real CMS annual releases
-- Layer a **logistic regression or gradient boosting classifier** on top of the SQL-derived risk features (pairs, overlap days, charge ratio, peer z-score) and judge it by precision at the top 20 referrals; real labels would come from LEIE
-- Validate flagged NPIs against the published **OIG exclusion list** and CMS preclusion list
+- Get claim-level data (dates and patients), which date-overlap and impossible-day checks need
+- If annual data is used again, add history and shared-address features and test on a year not yet used
+- Check the CMS preclusion list as a second source of labels
 - Add a **geospatial choropleth** mapping suspicious $ at risk by US state and foreign country
 - Build a **PDF investigation report** export directly from the dashboard per flagged NPI
 
 ---
 
-*Fraud pattern documented in CMS Office of Inspector General enforcement actions. Data: CMS Medicare Physician & Other Practitioners by Provider and Service (PUF).*
+*The two-country pattern is illustrative. Data: synthetic for the dashboard; public CMS and OIG files for the real-data results.*
