@@ -1,6 +1,5 @@
-# Large regenerable data
-/data/claims.db
-/data/claims.csv
+# data/claims.csv and data/claims.db are committed on purpose: the live
+# Streamlit app reads claims.db from the repo. Rebuild with data/build_db.py.
 
 data/real/
 .venv/
