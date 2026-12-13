@@ -5,6 +5,10 @@
 
 The dashboard is a **synthetic demo**. On real public CMS data, no method here detects fraud reliably: see [Real data results](#real-data-results).
 
+![The dashboard running on synthetic data: 2,000 providers, 200 flagged, 136 high risk, with bar charts of flagged providers by foreign country and average charge inflation by country](docs/img/dashboard.png)
+
+*Synthetic claims: the counts describe the generated data, not real providers.*
+
 ---
 
 ## 📋 Table of Contents
